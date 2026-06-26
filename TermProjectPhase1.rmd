@@ -1,0 +1,114 @@
+---
+output:
+  word_document: default
+editor_options:
+  chunk_output_type: console
+---
+# Term Project Phase 1
+## Alyssa Raynor
+
+### Library and Data
+```{r}
+library(tidyverse)
+
+test <- read_csv("~/Documents/BAN502/Project/test.csv")
+train <- read_csv("~/Documents/BAN502/Project/train.csv")
+```
+
+### Data Summary
+```{r}
+nrow(train)
+ncol(train)
+
+## Many measurement variables contain missing values.
+summary(train)
+```
+
+### Failure Rate
+```{r}
+failure <- train %>% 
+  count(failure) %>% 
+  mutate(percent = n / sum(n))
+
+failure
+
+ggplot(failure, aes(failure, percent, fill=failure)) +
+  geom_col(show.legend = FALSE) +
+  labs(
+    title="Failure Rate",
+    x="Failure",
+    y="Percent")
+```
+
+### Failure by Product
+```{r}
+productfail <- train %>%
+  group_by(product_code) %>%
+  summarize(
+    failures = sum(failure == "Yes"),
+    failurerate = mean(failure == "Yes"),
+  )
+
+productfail
+
+ggplot(productfail, aes(product_code, failurerate, fill=product_code)) +
+  geom_col(show.legend = FALSE) +
+  labs(
+    title = "Failure by Product",
+    x = "Product",
+    y = "Failure Rate"
+  )
+```
+
+### Loading Failure
+```{r}
+train2 <- train %>%
+  filter(!is.na(loading))
+
+ggplot(train2, aes(failure, loading, fill=failure)) +
+  geom_boxplot(show.legend = FALSE) +
+  labs(
+    title= "Loading Failure",
+    x = "Failure",
+    y = "Loading"
+  )
+
+train3 <- train %>% 
+  filter(!is.na(loading)) %>%
+  mutate(failure = if_else(failure == "Yes", 1, 0))
+
+cor(train3$failure, train3$loading)
+```
+
+### Loading by Product
+```{r}
+average_loading <- train %>%
+  group_by(product_code) %>%
+  summarize(
+    avg_loading = mean(loading, na.rm=TRUE),
+    max_loading = max(loading, na.rm=TRUE),
+    min_loading = min(loading, na.rm=TRUE),
+    loading_range = max_loading - min_loading
+  )
+
+ggplot(average_loading, aes(product_code, avg_loading, fill=product_code)) +
+  geom_col(show.legend = FALSE) +
+  labs(
+    title = "Average Loading by Product",
+    x = "Product Code",
+    y = "Average Loading"
+  )
+```
+
+### Failure Correlation
+```{r}
+summary(train)
+
+trainclean <- train3 %>% drop_na()
+
+cor_summary <- cor(trainclean$failure,
+                  select(trainclean, where(is.numeric)),
+                  use = "complete.obs")
+cor_summary
+```
+
